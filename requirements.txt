@@ -1,0 +1,5 @@
+rapidocr-onnxruntime>=1.4.4
+onnxruntime>=1.16
+opencv-python>=4.9
+Pillow>=10.0
+numpy>=1.24

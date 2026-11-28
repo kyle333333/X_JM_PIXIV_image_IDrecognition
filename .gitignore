@@ -1,0 +1,26 @@
+# 运行时产物
+.venv/
+.cache/
+__pycache__/
+*.pyc
+__pycache__/
+
+# 输出（含每次运行的结果、复核页、生成的 复核.bat）
+output/
+
+# 图片（只留目录占位）
+images_jm/*
+images_x/*
+images_pixiv/*
+!images_jm/.gitkeep
+!images_x/.gitkeep
+!images_pixiv/.gitkeep
+
+# 本地调试脚本与截图
+tools/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

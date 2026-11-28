@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>复核</title>
+<style>
+  :root{
+    --ink:#0a0a0a;
+    --paper:#ffffff;
+    --rule:#e3e3e3;
+    --rule-2:#111111;
+    --muted:#6b6b6b;
+    --muted-2:#9b9b9b;
+    --wash:#f6f6f6;
+    --accent:#d92b1c;
+    --ease:cubic-bezier(.2,.6,.2,1);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font:14px/1.5 "Inter","Helvetica Neue",Helvetica,Arial,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+       -webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1,"cv05" 1}
+  ::selection{background:var(--ink);color:var(--paper)}
+  a{color:inherit}
+
+  .micro{font-size:10px;line-height:1.4;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+  /* -------- 顶栏 -------- */
+  .bar{position:sticky;top:0;z-index:20;display:flex;align-items:flex-end;gap:32px;
+       padding:20px 40px 16px;background:var(--paper);border-bottom:1px solid var(--rule-2)}
+  .brand h1{margin:6px 0 0;font-size:22px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+  .bar .count{margin-left:auto;display:flex;gap:28px;align-items:flex-end}
+  .bar .count b{display:block;font-size:20px;font-weight:600;line-height:1.1;letter-spacing:-.01em;text-align:right}
+  .bar .count b.pending{color:var(--accent)}
+  .bar .count span{display:block;margin-top:4px}
+  .actions{display:flex;align-items:center;gap:16px}
+
+  button{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule-2);
+         border-radius:0;padding:10px 18px;cursor:pointer;
+         font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;
+         transition:background 180ms var(--ease),color 180ms var(--ease),border-color 180ms var(--ease)}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.35;cursor:not-allowed;background:var(--paper);color:var(--ink);transform:none}
+  button.primary{background:var(--ink);color:var(--paper)}
+  @media (hover:hover){
+    button:hover{background:var(--ink);color:var(--paper)}
+    button.primary:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+    button:disabled:hover{background:var(--paper);color:var(--ink)}
+  }
+  button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,
+  label.toggle:focus-within{outline:2px solid var(--ink);outline-offset:3px}
+
+  .toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;
+          font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .toggle input{width:16px;height:16px;margin:0;accent-color:var(--ink);cursor:pointer}
+  @media (hover:hover){.toggle:hover{color:var(--ink)}}
+
+  /* -------- 主体 -------- */
+  main{padding:0 40px 120px;max-width:1680px;margin:0 auto}
+  .hint{padding:28px 0;color:var(--muted);font-size:13px;border-bottom:1px solid var(--rule)}
+
+  .shot{display:grid;grid-template-columns:minmax(260px,34%) 1fr;padding:0}
+  .shot + .shot{border-top:1px solid var(--rule-2)}
+  .shot:last-of-type{border-bottom:1px solid var(--rule-2)}
+  @media (max-width:980px){.shot{grid-template-columns:1fr}}
+
+  /* 左：图 */
+  .pic{margin:0;padding:28px 36px 24px 0;position:sticky;top:96px;align-self:start}
+  .frame{height:calc(100vh - 210px);min-height:300px;display:flex;align-items:center;justify-content:center;
+         padding:10px;background:#fafafa;border:1px solid var(--rule);overflow:hidden}
+  .frame img{max-width:100%;max-height:100%;width:auto;height:auto;display:block;cursor:zoom-in;
+             box-shadow:0 0 0 1px var(--rule)}
+  figcaption{display:flex;align-items:baseline;gap:12px;margin-top:10px}
+  figcaption .idx{font-size:12px;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+  figcaption .run{font-size:10px;letter-spacing:.08em;color:var(--muted);border:1px solid var(--rule);padding:1px 6px;white-space:nowrap}
+  figcaption .fname{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:11px;
+                    color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  figcaption .zoom{margin-left:auto;white-space:nowrap;color:var(--muted-2)}
+
+  /* 右：条目 */
+  .panel{padding:32px 0 28px 36px;border-left:1px solid var(--rule);min-width:0}
+  @media (max-width:980px){.panel{border-left:0;padding-left:0;border-top:1px solid var(--rule)}}
+
+  .row{display:grid;grid-template-columns:30px 104px minmax(150px,300px) 1fr 64px 30px;
+       align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--rule)}
+  .row:first-child{padding-top:0}
+  .row .cb{display:flex;justify-content:center}
+  .row input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--ink);cursor:pointer}
+
+  select{font:inherit;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+         background:var(--paper);border:1px solid var(--rule);border-radius:0;padding:6px 8px;
+         width:100%;cursor:pointer;appearance:none;
+         background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+         background-position:calc(100% - 12px) 50%,calc(100% - 8px) 50%;
+         background-size:4px 4px,4px 4px;background-repeat:no-repeat}
+  @media (hover:hover){select:hover{border-color:var(--muted);color:var(--ink)}}
+
+  .val{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:16px;font-weight:600;
+       letter-spacing:.01em;font-variant-numeric:tabular-nums;word-break:break-all}
+  .why{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .score{font-size:12px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;
+         letter-spacing:.02em}
+  .score.low{color:var(--accent)}
+  .score.saved{color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-size:10px}
+
+  .row.off .val{color:var(--muted-2);text-decoration:line-through}
+  .row.off .why,.row.off .score{opacity:.55}
+  .row.done{background:var(--wash)}
+  .row.done .cb,.row.done select{pointer-events:none;opacity:.5}
+  .row.done .val{color:var(--muted)}
+
+  .row .del{width:28px;height:28px;padding:0;border:1px solid transparent;background:none;
+            color:var(--muted-2);font-size:17px;line-height:1;letter-spacing:0;
+            display:flex;align-items:center;justify-content:center;cursor:pointer;
+            transition:color 150ms var(--ease),border-color 150ms var(--ease)}
+  @media (hover:hover){.row .del:hover{color:var(--accent);border-color:var(--accent)}}
+  .row .del:active{transform:translateY(1px)}
+
+  .empty{padding:24px 0;color:var(--muted);font-size:13px}
+
+  details{margin-top:20px;border-top:1px solid var(--rule)}
+  summary{padding:12px 0;cursor:pointer;list-style:none;font-size:11px;letter-spacing:.12em;
+          text-transform:uppercase;color:var(--muted);user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:" +";color:var(--muted-2)}
+  details[open] summary::after{content:" −"}
+  @media (hover:hover){summary:hover{color:var(--ink)}}
+  details pre{margin:0;padding:0 0 16px;font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+              font-size:12px;line-height:1.7;color:#333;white-space:pre-wrap;max-height:300px;overflow:auto}
+
+  /* -------- 大图 -------- */
+  #modal{position:fixed;inset:0;z-index:60;display:none;background:rgba(10,10,10,.95);
+         padding:32px;overflow:auto;cursor:zoom-out}
+  #modal img{display:block;max-width:min(1100px,100%);margin:0 auto}
+  #modal .tip{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);
+              font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#ddd}
+
+  /* -------- toast -------- */
+  #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,8px);z-index:70;
+         background:var(--paper);border:1px solid var(--ink);color:var(--ink);padding:12px 20px;
+         font-size:12px;letter-spacing:.04em;opacity:0;pointer-events:none;
+         transition:opacity 160ms var(--ease),transform 160ms var(--ease)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #toast.err{border-color:var(--accent);color:var(--accent)}
+  #toast button.undo{margin-left:14px;padding:0;border:0;background:none;color:var(--ink);
+                     font-size:12px;letter-spacing:.06em;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  #toast button.undo:hover{color:var(--accent)}
+
+  footer{max-width:1680px;margin:0 auto;padding:0 40px 40px;color:var(--muted-2);font-size:10px;
+         letter-spacing:.12em;text-transform:uppercase}
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition-duration:.01ms!important;animation-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">
+    <div class="micro">Review</div>
+    <h1 id="title">复核</h1>
+  </div>
+  <div class="count">
+    <div><b id="nShots">—</b><span class="micro">图</span></div>
+    <div><b id="nItems">—</b><span class="micro">条待确认</span></div>
+  </div>
+  <div class="actions">
+    <label class="toggle"><input type="checkbox" id="showAll"> 显示全部</label>
+    <button id="save" class="primary" disabled>保存</button>
+  </div>
+</header>
+
+<main id="list"></main>
+<footer id="foot"></footer>
+
+<div id="modal"><img id="modalimg" alt=""><div class="tip">点击任意处关闭</div></div>
+<div id="toast"></div>
+
+<script>
+const FALLBACK = __DATA__;
+const TAU_DEFAULT = __TAU__;
+const CHECK_TAU = __CHECK__;   // 这个分数以上才默认勾选
+
+let DATA = null, CONFIRMED = new Set(), TAU = TAU_DEFAULT, WRITABLE = false, showAll = false;
+const KINDS = [['jm','JM'],['x_user','X'],['pixiv_artist','pixiv 画师'],['pixiv_art','pixiv 插画'],['manual','手动']];
+const key = (run,f,k,v) => run + '|' + f + '|' + k + '|' + v;
+
+function applyState(s){
+  DATA = s.data; TAU = s.tau ?? TAU_DEFAULT; WRITABLE = !!s.writable;
+  CONFIRMED = new Set((s.confirmed||[]).map(c => key(c.run, c.file, c.kind, c.value)));
+  const runs = s.runs || [];
+  document.getElementById('foot').textContent = s.aggregate
+    ? `合并 ${runs.length} 个批次 · 默认只勾 ≥ ${CHECK_TAU.toFixed(2)} · 保存时按批次分别写回各自的 result_<时间>.txt`
+    : `${runs[0] || ''} · 默认只勾 ≥ ${CHECK_TAU.toFixed(2)} · 保存只追加，不覆盖已有内容`;
+  if (DATA.meta.aggregate) document.querySelector('.toggle').style.display = 'none';
+  document.title = (DATA.meta.title || '复核');
+  document.getElementById('title').textContent = DATA.meta.title || '复核';
+}
+
+async function refresh(){
+  try{
+    const r = await fetch('/api/state', {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    applyState(await r.json());
+    render();
+  }catch(e){}
+}
+
+async function boot(){
+  try{
+    const r = await fetch('/api/state', {cache:'no-store'});
+    if (!r.ok) throw 0;
+    applyState(await r.json());
+  }catch(e){
+    DATA = FALLBACK; WRITABLE = false;
+    document.getElementById('foot').textContent =
+      '静态页面 · 只读 · 要写回 result.txt 请双击 output\\复核.bat';
+    document.title = (DATA.meta.title || '复核');
+    document.getElementById('title').textContent = DATA.meta.title || '复核';
+  }
+  render();
+}
+
+function itemsOf(im){
+  const out = [];
+  for (const [kind, arr] of [['jm', im.jm], ['x_user', im.x_user],
+                             ['pixiv_artist', im.pixiv_artist], ['pixiv_art', im.pixiv_art],
+                             ['artist_name', im.artist_name], ['concat', im.concat],
+                             ['number', im.ambiguous]]){
+    for (const c of arr) out.push({kind, ...c});
+  }
+  return out;
+}
+const needsReview = c => (c.score == null) || c.score < TAU;
+const headKind = k => (KINDS.some(([v]) => v === k) ? k : 'manual');
+
+function el(tag, cls, text){
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function kindSelect(value){
+  const s = el('select');
+  for (const [v,l] of KINDS){
+    const o = el('option', null, l); o.value = v;
+    if (v === value) o.selected = true;
+    s.appendChild(o);
+  }
+  return s;
+}
+
+function buildRow(im, item){
+  const k = headKind(item.kind);
+  const done = CONFIRMED.has(key(im.run, im.file, k, item.value));
+
+  const row = el('div', 'row' + (done ? ' done' : ''));
+  const cbCell = el('div', 'cb');
+  const cb = el('input');
+  cb.type = 'checkbox';
+  cb.dataset.kind = k;
+  cb.dataset.value = item.value;
+  cb.dataset.file = im.file;
+  cb.dataset.run = im.run || '';
+  const preCheck = done ? false : (item.score == null || item.score >= CHECK_TAU);
+  cb.checked = preCheck;
+  if (done) cb.disabled = true;
+  if (!preCheck && !done) row.classList.add('off');
+  cb.onchange = () => { row.classList.toggle('off', !cb.checked); updateSaveButton(); };
+  cbCell.appendChild(cb);
+
+  const sel = kindSelect(k);
+  sel.onchange = () => { cb.dataset.kind = sel.value; };
+  if (done) sel.disabled = true;
+
+  const val = el('div', 'val', item.value);
+
+  const why = el('div', 'why', item.reason || '');
+  why.title = item.reason || '';
+
+  const sc = el('div', 'score' + (done ? ' saved' : (item.score != null && item.score < 0.5 ? ' low' : '')));
+  sc.textContent = done ? '已保存' : (item.score == null ? '手填' : item.score.toFixed(2));
+
+  const last = el('div');
+  if (!done){
+    const del = el('button', 'del', '×');
+    del.title = '删掉，以后不再显示';
+    del.onclick = () => dismissRow(im, row, cb);
+    last.appendChild(del);
+  }
+
+  row.append(cbCell, sel, val, why, sc, last);
+  return row;
+}
+
+async function dismissRow(im, row, cb){
+  const item = {run: im.run, file: im.file, kind: cb.dataset.kind, value: cb.dataset.value};
+  const section = row.closest('.shot');
+  try{
+    const r = await fetch('/api/dismiss', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({items: [item]})
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+  }catch(e){
+    toast('删除失败：' + e.message, 'err');
+    return;
+  }
+  // 本地也去掉，免得切筛选/保存后重新渲染又冒出来
+  for (const k of ['jm','x_user','pixiv_artist','pixiv_art','artist_name','concat','ambiguous']){
+    if (Array.isArray(im[k])) im[k] = im[k].filter(c => c.value !== item.value);
+  }
+  row.remove();
+  if (section && !section.querySelector('.row')) section.remove();
+  updateCounts();
+  toast('已删除 1 条，以后不再出现', '', async () => {
+    try{
+      await fetch('/api/restore', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({items: [item]})
+      });
+    }catch(e){}
+    refresh();
+  });
+}
+
+function buildShot(im, idx, total, allHigh){
+  const sec = el('section', 'shot');
+  sec.dataset.file = im.file;
+
+  const pic = el('figure', 'pic');
+  const frame = el('div', 'frame');
+  const img = el('img');
+  img.loading = 'lazy';
+  img.src = WRITABLE ? `/img?i=${idx}` : ('file:///' + im.path.replace(/\\/g,'/'));
+  img.alt = im.file;
+  img.onclick = () => openModal(img.src);
+  frame.appendChild(img);
+
+  const cap = el('figcaption');
+  cap.appendChild(el('span', 'idx', String(idx + 1).padStart(2, '0')));
+  if (DATA.meta.aggregate && im.run) cap.appendChild(el('span', 'run', im.run));
+  const fname = el('span', 'fname', im.file);
+  fname.title = im.file;
+  cap.appendChild(fname);
+  cap.appendChild(el('span', 'micro zoom', '点击看原图'));
+  pic.append(frame, cap);
+
+  const panel = el('div', 'panel');
+  const items = itemsOf(im).filter(c => showAll || needsReview(c));
+  if (items.length){
+    for (const it of items) panel.appendChild(buildRow(im, it));
+  } else if (allHigh){
+    panel.appendChild(el('div', 'empty', '全部为高置信度，已直接写入 result.txt'));
+  }
+
+  const d = el('details');
+  d.appendChild(el('summary', null, 'OCR 原文'));
+  d.appendChild(el('pre', null, im.text || '（没有识别到文字）'));
+  panel.appendChild(d);
+
+  sec.append(pic, panel);
+  return sec;
+}
+
+function render(){
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+
+  let shots = 0, pending = 0, highOnly = 0;
+  DATA.images.forEach((im, idx) => {
+    const items = itemsOf(im);
+    const todo = items.filter(needsReview);
+    if (!showAll && !todo.length){ if (items.length) highOnly++; return; }
+    shots++;
+    pending += todo.filter(c => !CONFIRMED.has(key(im.run, im.file, headKind(c.kind), c.value))).length;
+    list.appendChild(buildShot(im, idx, DATA.images.length, !todo.length && items.length > 0));
+  });
+
+  if (!shots){
+    list.appendChild(el('div', 'hint', '没有待复核的条目 — 全部结果都已是高置信度，已写入 result.txt'));
+  } else if (highOnly){
+    list.appendChild(el('div', 'hint', `另有 ${highOnly} 张图全部为高置信度，未列出`));
+  }
+
+  document.getElementById('nShots').textContent = shots;
+  updateCounts();
+}
+
+function updateSaveButton(){
+  const btn = document.getElementById('save');
+  const n = document.querySelectorAll('.row:not(.done) input[type=checkbox]:checked').length;
+  btn.disabled = !WRITABLE || n === 0;
+  btn.textContent = WRITABLE ? (n ? `保存 ${n} 条` : '没有勾选项') : '只读';
+}
+
+function openModal(src){
+  document.getElementById('modalimg').src = src;
+  document.getElementById('modal').style.display = 'block';
+}
+document.getElementById('modal').onclick = e => {
+  if (e.target.tagName !== 'IMG') document.getElementById('modal').style.display = 'none';
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').style.display = 'none';
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+    const b = document.getElementById('save');
+    if (!b.disabled) b.click();
+  }
+});
+document.getElementById('showAll').onchange = e => { showAll = e.target.checked; render(); };
+
+function toast(msg, cls, undo){
+  const t = document.getElementById('toast');
+  t.innerHTML = '';
+  t.appendChild(el('span', null, msg));
+  if (undo){
+    const b = el('button', 'undo', '撤销');
+    b.onclick = () => { t.className = ''; undo(); };
+    t.appendChild(b);
+  }
+  t.className = 'show ' + (cls || '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.className = ''; }, undo ? 6000 : 2600);
+}
+
+function updateCounts(){
+  document.getElementById('nShots').textContent = document.querySelectorAll('.shot').length;
+  const n = document.querySelectorAll('.row:not(.done)').length;
+  const ni = document.getElementById('nItems');
+  ni.textContent = n;
+  ni.classList.toggle('pending', n > 0);
+  updateSaveButton();
+}
+
+document.getElementById('save').onclick = async () => {
+  const picks = [...document.querySelectorAll('.row:not(.done) input[type=checkbox]:checked')].map(cb => ({
+    run: cb.dataset.run, file: cb.dataset.file, kind: cb.dataset.kind, value: cb.dataset.value
+  }));
+  if (!picks.length) return;
+
+  const btn = document.getElementById('save');
+  btn.disabled = true; btn.textContent = '保存中';
+  try{
+    const r = await fetch('/api/apply', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({items: picks})
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const res = await r.json();
+    const added = res.total || 0;
+    const skipped = res.skipped_total || 0;
+    for (const p of picks) CONFIRMED.add(key(p.run, p.file, p.kind, p.value));
+    toast(`已写入 ${added} 条${skipped ? ` · ${skipped} 条已存在` : ''}`);
+    render();
+  }catch(e){
+    toast('保存失败：' + e.message, 'err');
+    btn.disabled = false;
+    updateSaveButton();
+  }
+};
+
+boot();
+</script>
+</body>
+</html>
