@@ -1,7 +1,6 @@
 # 运行时产物
 .venv/
 .cache/
-__pycache__/
 *.pyc
 __pycache__/
 
